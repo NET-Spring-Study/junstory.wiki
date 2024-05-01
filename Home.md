@@ -1,4 +1,4 @@
-NET. Spring Study Wiki
+🔥NET. Spring Study Wiki!
 
 # Week 1
 # Week 2
