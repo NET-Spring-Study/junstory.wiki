@@ -1,6 +1,6 @@
-# Section 0
+# ◎Section 0
 강의 소개 부분 - Pass
-# Section 1 프로젝트 환경설정
+# ◎Section 1 프로젝트 환경설정
 
 ## 프로젝트 생성
 - 자바17
@@ -54,7 +54,7 @@ Build and run using ... 부분과 Run tests ...부분을 gradle에서 IntelliJ�
 
 => 즉 서버를 올릴 때, 하위의 필요한 엔진, 서버 등을 별도로 설치하지 않고도 .jar파일 하나만 있으면 서버를 돌릴 수 있게 된 것이다.
 
-# Section 2 스프링 웹 개발 기초
+# ◎Section 2 스프링 웹 개발 기초
 
 ## 유저에게 화면을 보이는 방법 3가지
 ### 정적컨텐츠
@@ -76,7 +76,7 @@ React, Swift처럼 사용자에게 보여지는 부분은 알아서 그리고 �
 
 
 
-# Section 3 회원 관리 예제 - 백엔드 개발
+# ◎Section 3 회원 관리 예제 - 백엔드 개발
 테스트 부분이 생소할 수 있는데 Spring에서 테스트는 순서를 보장하지 않는다. 따라서 매 테스트 이후에 비우는 과정이 있어야 한다.
 ```
 public void clearStore(){
@@ -98,4 +98,4 @@ public void clearStore(){
 
 3번을 사용하는 것이 직관적이여서 좋고 Assertions는 `import static org.assertj.core.api.Assertions.*;` 를 선언해서 없앨수도 있다.
 
-# Section 4
+# ◎Section 4
