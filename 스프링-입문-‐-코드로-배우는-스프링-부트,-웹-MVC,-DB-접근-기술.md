@@ -223,7 +223,38 @@ JDBC의 중복된 코드를 줄임. SQL은 여전히 작성해야 함. Template�
         return result.stream().findAny();
     }
 ```
+## JPA
+SQL쿼리도 자동으로 생성해볼까?
+JPA는...
+- 기본 SQL을 생성해준다.
+- 반복 코드도 줄여준다.
 
+국내는 마이바티스가 많이 쓰이긴 하지만 세계로 보면 JPA를 압도적으로 많이 쓴다.
+
+@Entity를 통해 JPA가 관리하는 객체로 등록한다.
+@GeneratedValue는 DB가 자동으로 만들어내는 ID를 생각하면 된다. IDENTITY에 바로 그 값이 담긴다.
+
+이를 이용하면 이전의 아래와 같은 코드를 
+```
+SimpleJdbcInsert jdbcInsert = new SimpleJdbcInsert(jdbcTemplate);
+        jdbcInsert.withTableName("member").usingGeneratedKeyColumns("id");
+        Map<String, Object> parameters = new HashMap<>();
+        parameters.put("name", member.getName());
+        Number key = jdbcInsert.executeAndReturnKey(new
+                MapSqlParameterSource(parameters));
+        member.setId(key.longValue());
+        return member;
+```
+다음과 같이 단 두 줄로 표현할 수 있게 된다.
+```
+em.persist(member);
+        return member;
+```
+
+여기에 스프링 데이터 JPA가 더해지면 단순한 반복, 중복들이 확실히 줄어들게 된다.
+
+인터페이스를 생성하면 extend에 있는 Jpa를 보고 공통 기능을 가지고 온다. 
+만약 겹치는 기능이 아니라면 선언을 하는데 이때 이름을 통해 해결한다.
 
 # ◎Section 7 AOP
 Aspect Oriented Programming
@@ -237,6 +268,11 @@ Aspect Oriented Programming
 큰 서버의 경우 warm up시간을 갖곤 함.
 
 이를 해결하기 위해 AOP가 등장하게 된다.
+- 시간 측정 로직을 만들어두고 필요한 곳에 지정하자!
+
+@Aspect : AOP지정
+` @Around("execution(* hellospring.hellospring..*(..))")` 을 이용해 측정 대상을 선정하여 시간을 측정한다.
 
 
 # ◎Section 8 다음으로
+- PASS
