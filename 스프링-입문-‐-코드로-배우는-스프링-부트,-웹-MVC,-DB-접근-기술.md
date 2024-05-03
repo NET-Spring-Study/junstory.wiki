@@ -11,7 +11,7 @@
 > Maven? Gradle?
 
 공통적으로 둘 다 빌드 관리 도구이다. 초기 자바 빌드도구인 Apache Ant의 불편함을 해결하기 위해 Maven이 나왔고 이후 둘을 섞어 Gradle이 나왔다. Gradle로 많이 넘어온 상태
-[자세히는 추후,, 링크 참고](https://velog.io/@alicesykim95/Maven%EA%B3%BC-Gradle%EC%9D%98-%EC%B0%A8%EC%9D%B4%EC%A0%90)
+[링크 참고](https://velog.io/@alicesykim95/Maven%EA%B3%BC-Gradle%EC%9D%98-%EC%B0%A8%EC%9D%B4%EC%A0%90)
 
 ![image](https://github.com/NET-Spring-Study/junstory/assets/67246681/c639839d-c675-4efd-b20c-dab9563250c4)
 위와 같이 구성하여 InteliJ로 시작했다.
@@ -37,7 +37,7 @@ Build and run using ... 부분과 Run tests ...부분을 gradle에서 IntelliJ�
 ## View 환경설정
 기본적으로 정적 리소스들은 main/resource/static에 들어간다.
 그런데 정적이기만 한 것보다는 입력에 따라 작동할 수 있도록 thymeleaf라는 template engine을 사용한다.
-
+* 이때 spring-boot-devtools 라이브러리를 추가하면 서버 재시작 없이 view 파일이 변경된다. [참고](https://velog.io/@bread_dd/Spring-Boot-Devtools)
 ![image](https://github.com/NET-Spring-Study/junstory/assets/67246681/619838a9-50f6-45f6-bab3-0f8025054425)
 
 
@@ -98,4 +98,145 @@ public void clearStore(){
 
 3번을 사용하는 것이 직관적이여서 좋고 Assertions는 `import static org.assertj.core.api.Assertions.*;` 를 선언해서 없앨수도 있다.
 
-# ◎Section 4
+테스트 진행을 할 때 매번 새로운 repository를 만들면 결국 각각 다른 repository를 사용하는 것이므로 동일한 MemberRepository를 갖도록 Service Constructor에서 MemeberRepository 동일한 repo를 갖도록 해줍니다. (DI라고 함.)
+
+### 자주 사용하는 단축기
+- 주석처리 Ctrl + Shift + T
+- 기능추가, 줄이기 Alt + Enter
+- Refactor Ctrl + Shift + Alt + T
+- Ctrl + Alt + v 변수 만들기.
+- 이전 코드 재실행 Shift + F10
+
+# ◎Section 4 스프링 빈과 의존관계
+Service의 코드의 경우 많은 기능이 있지 않다. 그런 상황에서 컨트롤러가 매번 new를 통해 service를 계속 만들어야 할 이유는 없다. (@Controller 어노테이션을 통해 Controller 컨테이너를 생성한다.)
+
+따라서 생성자를 만들고 @Autowired를 사용하면 스프링이 존재하는 Service와 연결을 시켜준다.
+이때 Service도 컨테이너에 등록이 되어야 한다. -> 빈등록이 필요하다! (그렇지 않으면 그저 자바 클래스일 뿐이다.)
+빈등록은 @Service를 달아준다.
+
+### 빈등록방법
+- 컴포넌트 스캔 & 자동 의존관계 설정
+
+ @어노테이션으로 해준 게 컴포넌트 스캔이다. @Component 어노테이션에 Controller Service Repository 등등이 존재한다.
+그렇다고 아무 곳에서나 되는 것은 아니고 메인을 포함한 하위에 있어야 한다.
+- 직접 빈 등록
+
+SpringConfigure파일에 아래와 같이 직접 빈을 추가할 수 있다. 이때 컨트롤러는 어쩔 수 없다. 서비스를 등록하는 것.
+```
+@Configuration
+public class SpringConfig {
+    @Bean
+    public MemberService memberService(){
+        return new MemberService();
+    }
+}
+```
+
+> 참고
+
+- 일반적인 상황이라면 어노테이션으로 간단히 등록하지만 그렇지 않은 경우라면 직접 등록해주어야 한다.
+
+- 스프링은 스프링 빈을 등록할 때 기본적으로 싱글톤으로 등록한다. (설정으로 바꿀 수 있긴 함.)
+
+# ◎Section 5 회원 관리 예제 - 웹 MVC 개발
+## 뷰 우선순위
+Controller를 찾고 없으면 Static을 찾는다.
+
+@GetMapping 과 @PostMapping을 이용해서 html method에 따라 다르게 작동하는 것을 볼 수 있다.
+
+템플릿 엔진을 사용해서 좋은 점을 확인할 수 있었는데
+```
+<tr th:each="member : ${members}">
+    <td th:text="${member.id}"></td>
+    <td th:text="${member.name}"></td>
+</tr>
+```
+위와 같이 작성해주면 알아서 members의 수에 맞게 테이블이 늘어난다.
+
+But,, 지금까지 한 모든 데이터들은 저장이 되지 않아서 서버를 재시작하면 사라진다.
+
+# ◎Section 6 스프링 DB 접근 기술
+## H2 DB설치
+https://www.h2database.com/html/main.html 에 접속하여 운영체제에 맞게 설치를 진행한다.
+![image](https://github.com/NET-Spring-Study/junstory/assets/67246681/d5185d63-61e2-4ce5-9002-6c1a99dfe2c4)
+
+## 순수JDBC
+과거의 DB기술.
+`build.gradle`파일에 관련 라이브러리를 추가한다.
+```
+implementation 'org.springframework.boot:spring-boot-starter-jdbc' 
+runtimeOnly 'com.h2database:h2
+```
+application.properties에는 아래와 같이 username이 필요하다. (없으면 오류가 생길 수 있다.)
+```
+spring.datasource.url=jdbc:h2:tcp://localhost/~/test
+spring.datasource.driver-class-name=org.h2.Driver
+spring.datasource.username=sa
+```
+
+주어진 코드를 사용하여 새로운 db repository를 만들었다. 이를 빈에 등록하기 위해 각각에 작업을 해야하는 것이 아닌 이전에 사용하던 수동으로 등록한 MemoryMemberRepository의 return 값을 아래와 같이 바꿔주면 끝이다.
+```
+@Bean
+    public MemberRepository memberRepository(){
+        return new JdbcMemberRepository(dataSource);
+    }
+```
+DB테스트를 위해 아래의 어노테이션을 사용한다.
+@SpringBootTest - Spring을 올려서 동작하도록 한다.
+@Transactional - 테스트 실행시 트랜잭션을 시작하고 테스트가 끝나면 롤백하여 이전에 사용한 데이터가 사라지도록 한다.
+
+## JDBC Template
+JDBC의 중복된 코드를 줄임. SQL은 여전히 작성해야 함. Template인 이유는 Template디자인 패턴을 많이 사용했기 때문이다.
+
+그 결과
+```
+@Override
+    public Optional<Member> findById(Long id) {
+        String sql = "select * from member where id = ?";
+        Connection conn = null;PreparedStatement pstmt = null;
+        ResultSet rs = null;
+        try {
+            conn = getConnection();
+            pstmt = conn.prepareStatement(sql);
+            pstmt.setLong(1, id);
+            rs = pstmt.executeQuery();
+            if(rs.next()) {
+                Member member = new Member();
+                member.setId(rs.getLong("id"));
+                member.setName(rs.getString("name"));
+                return Optional.of(member);
+            } else {
+                return Optional.empty();
+            }
+        } catch (Exception e) {
+            throw new IllegalStateException(e);
+        } finally {
+            close(conn, pstmt, rs);
+        }
+    }
+```
+위 코드를 아래와 같이 간결하게 표현할 수 있게 되었다.
+```
+ @Override
+    public Optional<Member> findById(Long id) {
+        List<Member> result = jdbcTemplate.query("select * from member where id = ?", memberRowMapper());
+        return result.stream().findAny();
+    }
+```
+
+
+# ◎Section 7 AOP
+Aspect Oriented Programming
+- 모든 메소드의 호출 시간을 측정하고 싶다!
+- 공통 관심 사항 vs 핵심 관심 사항
+시간측정은 공통 관심 사항이고 실제 구하고 싶은 기능이 핵심 관심 사항. 둘이 섞여 있다보니 유지보수가 어려움.
+
+> 참고 
+
+각 메소드마다 시간 측정을 넣으면 처음에는 로딩에 의해 좀 오래 걸리고 그 다음부터 제대로 측정이 됨.
+큰 서버의 경우 warm up시간을 갖곤 함.
+
+이를 해결하기 위해 AOP가 등장하게 된다.
+
+
+# ◎Section 8 다음으로
