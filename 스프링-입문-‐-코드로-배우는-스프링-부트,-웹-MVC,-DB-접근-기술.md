@@ -276,3 +276,5 @@ Aspect Oriented Programming
 
 # ◎Section 8 다음으로
 - PASS
+
+![image](https://github.com/NET-Spring-Study/junstory/assets/67246681/d5a87ca2-6fbc-4105-b06e-8c399188f7e8)
