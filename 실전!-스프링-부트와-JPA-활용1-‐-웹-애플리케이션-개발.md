@@ -26,5 +26,5 @@ Thymeleaf
 
 ## JPA와 DB설정, 동작확인
 쿼리 파라미터 확인하기 => `org.hibernate.type: trace`
-더 자세히 보려면 `implementation 'com.github.gavlyukovskiy:p6spy-spring-boot-starter:1.5.6' 라이브러리 추가
+더 자세히 보려면 `implementation 'com.github.gavlyukovskiy:p6spy-spring-boot-starter:1.5.6'` 라이브러리 추가
 
