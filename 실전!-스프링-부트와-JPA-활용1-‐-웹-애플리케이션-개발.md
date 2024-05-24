@@ -146,3 +146,9 @@ Getter는 열어둬도 상관이 없다. 그러나 Setter의 경우 언제 호�
 
 ![image](https://github.com/NET-Spring-Study/junstory/assets/67246681/adef374a-704e-4bfe-9fce-11e23b854dbb)
 
+# Section 4. 회원 도메인 개발
+## 4.1 회원 리포지토리 개발
+@PersistenceContext : 스프링이생성한 엔티티매니저 주입받음.
+순수JPA라면 직접 꺼내고 해야하지만 스프링이 해결!
+## 4.2 회원 서비스 개발
+## 4.3 회원 기능 테스트
