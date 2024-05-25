@@ -151,4 +151,127 @@ Getter는 열어둬도 상관이 없다. 그러나 Setter의 경우 언제 호�
 @PersistenceContext : 스프링이생성한 엔티티매니저 주입받음.
 순수JPA라면 직접 꺼내고 해야하지만 스프링이 해결!
 ## 4.2 회원 서비스 개발
+jap persist로 저장을 하면 영속성 컨텍스트로 멤버 객체를 올림.
+그때 id값이 key value. -> id값이 생성되어 있다는 것이 보장됨. (DB에 안들어가더라도..!)
+
+> 중복 회원 검증
+
+List.empty 보다는 개수를 세서 0이상일 때 처리를 해주면 더욱 최적화 될 것이다.
+
+모든 데이터 변경이나 로직은 트랜잭션에서 실행되어야 하므로 @Transactional이 필요.
+class에서 쓰면 public 메소드들은 모두 해당.
+이때 spring과 javax(jakarta)가 있는데 spring을 쓰는 것이 나음. 쓸 수 있는 옵션이 많음.
+*조회의 경우 @Transactional(readOnly = true)을 쓰면 좀 더 최적화. (쓰기라면 사용X 변경이 안됨.)
+
+> 주의
+
+동시에 등록한다면 동일한 이름이 등록될 수 있음.
+따라서 DB에서 유니크 값으로 지정하여 한 번 더 막을 수 있도록 해주어야 함.
+
+> @Autowired의 단점
+
+- 변경을 못한다.
+- 그래서 setter 인젝션을 사용함. -> 다른 사람이 바꿀 수 있음. (실제로 런타임에 바뀔 일은 없다..) -> 별로 안좋음,,
+
+- 따라서 생성자 인젝션을 사용. 생성하면 이후에 바꿀 수 없음.
+- `@Autowired`도 필요X - 생성자가 하나라면 자동 등록.
+- `@AllArgsConstructor` 를 통해 생성자도 별도로 선언하지 않음.
+- `@RequiredArgsConstructor` 를 통해 final인 arg만 가지고 생성자를 만듦. 현재 추천되는 방법.
+
+MemberRepository에서도 생성자 인젝션 사용 가능.
+- Spring JPA도 있다면 `@PersistenceContext`대신 `@Autowired` 가능.
+- 결국 이전과 같이 `@RequiredArgsConstructor`로 표현 가능.
+
 ## 4.3 회원 기능 테스트
+> 요구사항
+
+- 회원가입 성공해함
+- 가입시 중복이름 -> 예외 발생
+
+persist만으로는 insert문이 나가지 않는다. commit을 해야 flush를 하면서 넘어감.
+'@Transactional` 때문으로 @Rollback(false)`을 사용해서 확인할 수 있음. 혹은 `em`선언 후 `em.flush();`
+
+오류가 나야하는 테스트라면
+` @Test(expected = IllegalStateException.class)`로 기대 에러값을 넣을 수 있음.
+
+*문제: 실제 DB로 테스트를 한다.
+격리된 환경에서 할 수는 없을까? - 메모리 DB를 쓰자.
+- application.yaml을 test/resoruces에 두고 경로를 (jdbc:h2:mem:test)으로 수정하면 된다.
+- 사실은 설정이 모두 없어도 기본으로 in-memory로 동작함!
+
+# Section 5. 상품 도메인 개발
+
+//stock +, -
+비즈니스 로직 : 엔티티 자체에서 해결할 수 있다면 그 안에 비즈니스 로직이 있는 것이 좋다. (관리 용이)
+
+//item 저장
+item은 jpa에 저장하기 전까지는 새로운 객체. 그렇다면 persist로 신규 등록. 아니라면 merge. 
+
+//서비스
+사실상 return으로 모든 걸 처리하므로 경우에 따라 controller에서 처리하는 건 어떨까 생각해볼 수 있음.
+
+# ⭐Section 6. 주문 도메인 개발
+구현 기능
+- 상품 주문
+- 주문 내역 조회
+- 주문 취소
+
+순서
+- 주문 엔티티, 주문상품 엔티티 개발
+- 주문 리포지토리 개발
+- 주문 서비스 개발
+- 주문 검색 기능 개발
+- 주문 기능 테스트
+
+## 6.1 주문, 주문상품 엔티티 개발
+- 생성 메서드를 통해 추후에 변경이 필요하더라도 Order만 고치면 되도록 함.
+- (비즈니스 로직)주문 취소 시 배송 상태를 확인하고 조건 충족시 원복하는 코드를 넣음. -> 원복함수는 OrderItem에서의 비즈니스 로직이 됨.
+
+## 6.2 주문 리포지토리 개발
+- EntityManager를 이용하여 save 및 find 하는 정도. findAll 검색은 다음 단계에서 확인.
+## 6.3 주문 서비스 개발
+![image](https://github.com/NET-Spring-Study/junstory/assets/67246681/f29d4717-fed3-4982-b371-099f514809ff)
+위 부분을 위한 서비스 개발.
+
+> 주문생성
+
+```
+public Long order(Long memberId, Long itemId, int count){
+        Member member = memberRepository.findOne(memberId);
+        Item item = itemRepository.findOne(itemId);
+
+        //배송정보 생성
+        Delivery delivery = new Delivery();
+        delivery.setAddress(member.getAddress());
+
+        //주문상품 생성
+        //실제 가격이 item가격을 가져온다면  price를 나눌 필요는 없겠지만,
+        // 실제로는 할인 or 이벤트로 가격이 달라질 수 있으므로 분리.
+        OrderItem orderItem = OrderItem.createOrderItem(item, item.getPrice(), count);
+
+        //주문 생성
+        Order order = Order.createOrder(member, delivery, orderItem);
+
+        //주문 저장
+        //Cascade 옵션이 있어 이것만 저장해도 나머지들도 저장이 됨.
+        //Cascade는 다른데서 참조하지 않으면서 private인 경우에 사용. 다른데서 참조를 많이 하는데 쓰면 타격이 큼. 연쇄적으로 삭제되어 오류가 난다거나,,
+        orderRepository.save(order);
+        return order.getId();
+    }
+```
+`@NoArgsConstructor(access = AccessLevel.PROTECTED)` 혹은 
+`protected OrderItem() { }`으로 누군가 생성자를 사용해서 개발하는 것을 막아야 오류를 피할 수 있음.
+
+> 주문 취소
+
+다른 DB(SQL로 구현하는)라면 값이 바뀐 경우 다시 업데이트 쿼리를 날려야 하지만  
+JPA는 데이터를 바꾸면 알아서 더티체킹을 통해 변경된 내용을 알아서 바꿔줌(자동으로 쿼리를 날림)
+
+*비즈니스 로직이 엔티티에 몰아넣는 것-> 도메인 모델 패턴
+서비스 계층에서 비즈니스 로직을 처리 -> 트랜잭션 스크립트 패턴
+
+jpql을 문자로 해서 구현하자니 너무 길고 복잡하고,, 오류가 날 가능성이 크다.
+-> 좀 더 나은 방법 JPA표준에서 권장하는 방법 JPA Criteria. (배열을 통해 동적쿼리를 깔끔하게 만들기)
+But,, 치명적인 단점. 유지보수성 0
+
+=> Querydsl 등장. 마지막에 적용할 예정.
