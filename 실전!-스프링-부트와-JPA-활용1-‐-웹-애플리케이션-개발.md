@@ -276,3 +276,25 @@ jpql을 문자로 해서 구현하자니 너무 길고 복잡하고,, 오류가 
 But,, 치명적인 단점. 유지보수성 0
 
 => Querydsl 등장. 마지막에 적용할 예정.
+
+
+# Section 7. 웹 계층 게발
+## 7.1 홈 화면과 레이아웃
+로그는 slf4j의 Logger Factroy를 사용하는데 어노테이션`@Slf4j`로 해결할 수 있음. 
+
+thymeleaf의 layout 방법 중 include 스타일을 사용-> 매번 include 해주어야 하므로 좋지 않음.(반복)
+- 중복을 없애려면 계층형 레이아웃을 적용.
+
+## 7.2 회원 등록
+`@NotEmpty` 사용을 위해 build.gradle에 `implementation 'org.springframework.boot:spring-boot-starter-validation'`추가!
+
+엔티티를 컨트롤러로 바로 받을 수도 있지만 실무에서 그런 경우는 거의 없음.
+코드가 더러워지므로 컨트롤러에 딱 맞는 그런 데이터를 따로 생성하는 것이 좋음.
+
+## 7.3 회원 목록 조회
+## 7.4 상품 등록
+## 7.5 상품 목록
+## 7.6 상품 수정
+## 7.7 변경 감지와 병합(merge)
+## 7.8 상품 주문
+## 7.9 주문 목록 검색, 취소
